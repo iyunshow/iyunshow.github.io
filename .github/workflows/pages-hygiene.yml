@@ -53,6 +53,8 @@ jobs:
               assert 'hreflang="de"' in content, f"Missing de hreflang in {html_path}"
               assert 'hreflang="es"' in content, f"Missing es hreflang in {html_path}"
               assert "application/ld+json" in content, f"Missing JSON-LD in {html_path}"
+              assert 'id="portals"' in content, f"Missing official portals section in {html_path}"
+              assert "https://overseas.iyunshow.com/" in content, f"Missing overseas portal link in {html_path}"
 
           print("All 18 portal assets, 4-language hreflang links, and JSON-LD checks passed.")
           PY
