@@ -7,54 +7,109 @@
   const PAGE_LANG = (document.documentElement.dataset.lang || "en").toLowerCase();
   const DATA_URL = document.documentElement.dataset.benchmarkUrl || "./assets/data/benchmark-2026-q4.json";
 
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function escapeMdCell(val) {
+    return String(val ?? "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+  }
+
   const I18N = {
     en: {
       copied: "Copied to clipboard",
+      copyFail: "Copy blocked by browser permissions",
       best: "Lowest",
       noMatch: "No matching records for this filter.",
+      loadErr: "Serve over HTTP/HTTPS to load benchmark JSON.",
       bandStrong: "Buyer-Ready (>= 75)",
       bandModerate: "Below Buyer Threshold (56–74)",
       bandCritical: "High Conversion Leakage (< 56)",
       allClear: "All 12 checkpoints passed.",
+      ptsUnit: "pts",
       mdHeader: "| Supplier | Incoterm | Landed / Unit (USD) | Tooling / Unit | Annual Total (USD) | Delta vs Best |",
       summaryTitle: "B2B Storefront Readiness Summary",
+      scorePrefix: "Score",
+      prioPrefix: "Top Priority Areas",
+      aria: ["Supplier", "Incoterm", "Annual Qty", "Unit Price", "Tooling", "Freight", "Duty %", "THC"],
     },
     zh: {
       copied: "已复制到剪贴板",
+      copyFail: "当前浏览器未授予剪贴板权限",
       best: "最低",
       noMatch: "当前筛选条件下无匹配项。",
+      loadErr: "请通过 HTTP/HTTPS 打开页面以加载基准数据 JSON。",
       bandStrong: "达标可放量（≥ 75 分）",
       bandModerate: "低于买方回查线（56–74 分）",
       bandCritical: "高流失风险（< 56 分）",
       allClear: "12 项核心核查点已全部通过。",
+      ptsUnit: "分",
       mdHeader: "| 供应商 | 贸易术语 | 到岸单价 (USD) | 模具分摊/件 | 年度总成本 (USD) | 较最低价偏差 |",
       summaryTitle: "外贸独立站专业度评估摘要",
+      scorePrefix: "评估得分",
+      prioPrefix: "优先修复维度",
+      aria: ["供应商", "贸易术语", "年采购量", "单价", "模具费", "运保费", "关税%", "目的港港杂"],
     },
     de: {
       copied: "In Zwischenablage kopiert",
+      copyFail: "Zwischenablage im Browser blockiert",
       best: "Bestpreis",
       noMatch: "Keine Treffer für diesen Filter.",
+      loadErr: "Bitte über HTTP/HTTPS öffnen, um die Benchmark-JSON-Daten zu laden.",
       bandStrong: "Einkaufsbereit (>= 75)",
       bandModerate: "Unter Käufer-Referenzlinie (56–74)",
       bandCritical: "Hoher Conversion-Verlust (< 56)",
       allClear: "Alle 12 Prüfpunkte erfüllt.",
+      ptsUnit: "Pkt.",
       mdHeader: "| Lieferant | Incoterm | Landed / Stk. (USD) | Werkzeug / Stk. | Jahreskosten (USD) | Abw. vs. Best |",
       summaryTitle: "B2B-Website-Reifegrad Zusammenfassung",
+      scorePrefix: "Gesamtpunktzahl",
+      prioPrefix: "Priorisierte Handlungsfelder",
+      aria: ["Lieferant", "Incoterm", "Jahresmenge", "Stückpreis", "Werkzeugkosten", "Fracht", "Zollsatz %", "Ziel-THC"],
     },
     es: {
       copied: "Copiado al portapapeles",
+      copyFail: "Portapapeles bloqueado por el navegador",
       best: "Menor",
       noMatch: "Sin registros coincidentes.",
+      loadErr: "Abra mediante HTTP/HTTPS para cargar el JSON del benchmark.",
       bandStrong: "Apto para Compradores (>= 75)",
       bandModerate: "Bajo Umbral de Comprador (56–74)",
       bandCritical: "Alta Fuga de Conversión (< 56)",
       allClear: "Los 12 puntos de verificación aprobados.",
+      ptsUnit: "pts",
       mdHeader: "| Proveedor | Incoterm | Costo / Ud. (USD) | Molde / Ud. | Total Anual (USD) | Var. vs. Menor |",
       summaryTitle: "Resumen de Madurez Web B2B",
+      scorePrefix: "Puntuación",
+      prioPrefix: "Áreas Prioritarias",
+      aria: ["Proveedor", "Incoterm", "Volumen Anual", "Precio Unitario", "Herramental", "Flete", "Arancel %", "THC"],
     },
   };
 
   const T = I18N[PAGE_LANG] || I18N.en;
+
+  function copyWithFeedback(text, fbEl) {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      if (fbEl) fbEl.textContent = T.copyFail;
+      return;
+    }
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        if (fbEl) {
+          fbEl.textContent = T.copied;
+          setTimeout(() => (fbEl.textContent = ""), 2200);
+        }
+      })
+      .catch(() => {
+        if (fbEl) fbEl.textContent = T.copyFail;
+      });
+  }
 
   // Theme toggle
   const themeBtn = document.getElementById("themeToggle");
@@ -107,7 +162,7 @@
     });
 
     if (!filtered.length) {
-      host.innerHTML = `<p class="ref-note">${T.noMatch}</p>`;
+      host.innerHTML = `<p class="ref-note">${escapeHtml(T.noMatch)}</p>`;
       return;
     }
 
@@ -119,7 +174,7 @@
         const width = Math.max(4, Math.round((pct / maxPct) * 100));
         return `
           <div class="bar-row">
-            <div class="bar-label">${item[labelField]}</div>
+            <div class="bar-label">${escapeHtml(item[labelField])}</div>
             <div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div>
             <div class="bar-stat">${cnt} · ${pct.toFixed(1)}%</div>
           </div>`;
@@ -149,7 +204,7 @@
     })
     .catch(() => {
       const host = document.getElementById("benchmarkBars");
-      if (host) host.innerHTML = `<p class="ref-note">Open over HTTP/HTTPS to load benchmark JSON.</p>`;
+      if (host) host.innerHTML = `<p class="ref-note">${escapeHtml(T.loadErr)}</p>`;
     });
 
   // ---------- 2. Interactive Landed-Cost Comparator ----------
@@ -189,8 +244,8 @@
       const thc = Math.max(0, Number(r.thc) || 0);
       const amort = tooling / qty;
       const dutiable = unit + amort + freight;
-      const landed = dutiable * (1 + dutyRate) + thc;
-      return { ...r, amort, landed, total: landed * qty };
+      const landed = Math.round((dutiable * (1 + dutyRate) + thc) * 100) / 100;
+      return { ...r, amort, landed, total: Math.round(landed * qty) };
     });
     const minLanded = Math.min(...computed.map((c) => c.landed));
     return computed.map((c) => ({
@@ -200,37 +255,56 @@
     }));
   }
 
-  function renderQuotes() {
+  function updateCalculatedCells() {
     const tbody = document.getElementById("quoteBody");
     if (!tbody) return;
     const calc = computeQuoteMetrics(quoteRows);
-    tbody.innerHTML = calc
+    const trs = tbody.querySelectorAll("tr");
+    calc.forEach((r, i) => {
+      const tr = trs[i];
+      if (!tr) return;
+      tr.className = r.isBest ? "best-row" : "";
+      const cLanded = tr.querySelector('[data-out="landed"]');
+      const cTotal = tr.querySelector('[data-out="total"]');
+      const cDelta = tr.querySelector('[data-out="delta"]');
+      if (cLanded) cLanded.innerHTML = `<strong>$${r.landed.toFixed(2)}</strong>`;
+      if (cTotal) cTotal.textContent = `$${r.total.toLocaleString("en-US")}`;
+      if (cDelta) cDelta.innerHTML = r.isBest ? `<span class="best-badge">${escapeHtml(T.best)}</span>` : `+${r.deltaPct.toFixed(1)}%`;
+    });
+  }
+
+  function renderQuotes() {
+    const tbody = document.getElementById("quoteBody");
+    if (!tbody) return;
+    const a = T.aria;
+    tbody.innerHTML = quoteRows
       .map(
         (r, i) => `
-      <tr class="${r.isBest ? "best-row" : ""}">
-        <td><input class="name-inp" type="text" data-q-idx="${i}" data-q-key="supplier" value="${r.supplier.replace(/"/g, "&quot;")}" aria-label="Supplier"></td>
-        <td><input class="incoterm-inp" type="text" data-q-idx="${i}" data-q-key="incoterm" value="${r.incoterm.replace(/"/g, "&quot;")}" aria-label="Incoterm"></td>
-        <td><input type="number" min="1" step="100" data-q-idx="${i}" data-q-key="qty" value="${r.qty}" aria-label="Annual Qty"></td>
-        <td><input type="number" min="0" step="0.1" data-q-idx="${i}" data-q-key="unit" value="${r.unit}" aria-label="Unit Price"></td>
-        <td><input type="number" min="0" step="100" data-q-idx="${i}" data-q-key="tooling" value="${r.tooling}" aria-label="Tooling"></td>
-        <td><input type="number" min="0" step="0.05" data-q-idx="${i}" data-q-key="freight" value="${r.freight}" aria-label="Freight"></td>
-        <td><input type="number" min="0" step="0.5" data-q-idx="${i}" data-q-key="duty" value="${r.duty}" aria-label="Duty %"></td>
-        <td><input type="number" min="0" step="0.05" data-q-idx="${i}" data-q-key="thc" value="${r.thc}" aria-label="THC"></td>
-        <td class="num-cell"><strong>$${r.landed.toFixed(2)}</strong></td>
-        <td class="num-cell">$${Math.round(r.total).toLocaleString("en-US")}</td>
-        <td class="num-cell">${r.isBest ? `<span class="best-badge">${T.best}</span>` : `+${r.deltaPct.toFixed(1)}%`}</td>
+      <tr>
+        <td><input class="name-inp" type="text" data-q-idx="${i}" data-q-key="supplier" value="${escapeHtml(r.supplier)}" aria-label="${escapeHtml(a[0])}"></td>
+        <td><input class="incoterm-inp" type="text" data-q-idx="${i}" data-q-key="incoterm" value="${escapeHtml(r.incoterm)}" aria-label="${escapeHtml(a[1])}"></td>
+        <td><input type="number" min="1" step="100" data-q-idx="${i}" data-q-key="qty" value="${r.qty}" aria-label="${escapeHtml(a[2])}"></td>
+        <td><input type="number" min="0" step="0.1" data-q-idx="${i}" data-q-key="unit" value="${r.unit}" aria-label="${escapeHtml(a[3])}"></td>
+        <td><input type="number" min="0" step="100" data-q-idx="${i}" data-q-key="tooling" value="${r.tooling}" aria-label="${escapeHtml(a[4])}"></td>
+        <td><input type="number" min="0" step="0.05" data-q-idx="${i}" data-q-key="freight" value="${r.freight}" aria-label="${escapeHtml(a[5])}"></td>
+        <td><input type="number" min="0" step="0.5" data-q-idx="${i}" data-q-key="duty" value="${r.duty}" aria-label="${escapeHtml(a[6])}"></td>
+        <td><input type="number" min="0" step="0.05" data-q-idx="${i}" data-q-key="thc" value="${r.thc}" aria-label="${escapeHtml(a[7])}"></td>
+        <td class="num-cell" data-out="landed"></td>
+        <td class="num-cell" data-out="total"></td>
+        <td class="num-cell" data-out="delta"></td>
       </tr>`
       )
       .join("");
 
     tbody.querySelectorAll("input").forEach((inp) => {
-      inp.addEventListener("change", () => {
+      inp.addEventListener("input", () => {
         const idx = Number(inp.dataset.qIdx);
         const key = inp.dataset.qKey;
         quoteRows[idx][key] = inp.type === "number" ? Number(inp.value) : inp.value;
-        renderQuotes();
+        updateCalculatedCells();
       });
     });
+    updateCalculatedCells();
   }
 
   const resetQuotesBtn = document.getElementById("resetQuotes");
@@ -250,15 +324,10 @@
         "|---|---|---:|---:|---:|---:|",
         ...calc.map(
           (r) =>
-            `| ${r.supplier} | ${r.incoterm} | $${r.landed.toFixed(2)} | $${r.amort.toFixed(2)} | $${Math.round(r.total).toLocaleString("en-US")} | +${r.deltaPct.toFixed(1)}% |`
+            `| ${escapeMdCell(r.supplier)} | ${escapeMdCell(r.incoterm)} | $${r.landed.toFixed(2)} | $${r.amort.toFixed(2)} | $${r.total.toLocaleString("en-US")} | ${r.isBest ? T.best : `+${r.deltaPct.toFixed(1)}%`} |`
         ),
       ];
-      navigator.clipboard?.writeText(lines.join("\n"));
-      const fb = document.getElementById("quoteCopyFb");
-      if (fb) {
-        fb.textContent = T.copied;
-        setTimeout(() => (fb.textContent = ""), 2200);
-      }
+      copyWithFeedback(lines.join("\n"), document.getElementById("quoteCopyFb"));
     });
   }
 
@@ -295,9 +364,11 @@
     if (prioEl) {
       const ranked = Array.from(dimGaps.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
       if (!ranked.length) {
-        prioEl.innerHTML = `<li>${T.allClear}</li>`;
+        prioEl.innerHTML = `<li>${escapeHtml(T.allClear)}</li>`;
       } else {
-        prioEl.innerHTML = ranked.map(([name, gap]) => `<li>${name} (-${gap} pts)</li>`).join("");
+        prioEl.innerHTML = ranked
+          .map(([name, gap]) => `<li>${escapeHtml(name)} (-${gap} ${escapeHtml(T.ptsUnit)})</li>`)
+          .join("");
       }
     }
   }
@@ -312,13 +383,8 @@
       const scoreText = document.getElementById("sfScoreNum")?.textContent || "";
       const bandText = document.getElementById("sfScoreBand")?.textContent || "";
       const prios = Array.from(document.querySelectorAll("#sfPriorities li")).map((li, i) => `${i + 1}. ${li.textContent}`);
-      const text = `${T.summaryTitle}\nScore: ${scoreText} (${bandText})\nPriorities:\n${prios.join("\n")}`;
-      navigator.clipboard?.writeText(text);
-      const fb = document.getElementById("sfCopyFb");
-      if (fb) {
-        fb.textContent = T.copied;
-        setTimeout(() => (fb.textContent = ""), 2200);
-      }
+      const text = `${T.summaryTitle}\n${T.scorePrefix}: ${scoreText} (${bandText})\n${T.prioPrefix}:\n${prios.join("\n")}`;
+      copyWithFeedback(text, document.getElementById("sfCopyFb"));
     });
   }
 
