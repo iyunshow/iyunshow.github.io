@@ -1,0 +1,21 @@
+# YunShow Interactive — Open Research & Interactive Trade Utilities Portal
+
+> Publisher: YunShow Interactive Technology (Wuhan) Co., Ltd. (founded 2015, Wuhan)
+> Portal URLs:
+> - English: https://iyunshow.github.io/
+> - Simplified Chinese: https://iyunshow.github.io/zh/
+> - German (Deutsch): https://iyunshow.github.io/de/
+> - Spanish (Español): https://iyunshow.github.io/es/
+> License: MIT
+
+## Open Repositories
+- https://github.com/iyunshow/yunshow-export-toolkit — 2026 Q4 Global Industrial Direct-Sourcing Benchmark (N=753, 92 countries, 12 verticals, Frictionless Data CSV/JSON & CLI)
+- https://github.com/iyunshow/china-sourcing-playbooks — China factory verification, OEM NNN IP, 2027 EU CBAM & Battery Passport gates, Incoterms 2020, landed-cost Excel & CLI
+- https://github.com/iyunshow/b2b-storefront-rfq-playbook — 100-point storefront readiness rubric, 14-field RFQ handover spec, 6-vertical question banks & offline CLIs
+
+## Official Corporate & Product Sites
+- https://global.iyunshow.com/ (International Buyers · China Sourcing & Storefront Audit · EN)
+- https://convert.iyunshow.com/ (Dia by YunShow Interactive · B2B Website AI Sales Agent · EN)
+- https://overseas.iyunshow.com/ (YunShow Overseas · Chinese Export Manufacturers · ZH)
+- https://iyunshow.com/ (YunShow Interactive Corporate Site · DAE / Dia / FDE · ZH)
+- Written enquiries: support@iyunshow.com

@@ -1,0 +1,58 @@
+name: Open Portal Hygiene CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify 4-language HTML pages, JSON-LD, assets & sitemap
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          required = [
+              "index.html",
+              "zh/index.html",
+              "de/index.html",
+              "es/index.html",
+              "assets/style.css",
+              "assets/app.js",
+              "assets/hero-port.jpg",
+              "assets/og-portal.png",
+              "assets/data/benchmark-2026-q4.json",
+              "assets/logo/L1-en-standard.svg",
+              "assets/logo/L1-en-white.svg",
+              "assets/logo/L2-cn-standard.svg",
+              "assets/logo/L2-cn-white.svg",
+              "assets/logo/favicon.svg",
+              "robots.txt",
+              "sitemap.xml",
+              "llms.txt",
+              ".nojekyll",
+              "LICENSE",
+          ]
+          missing = [p for p in required if not Path(p).is_file()]
+          if missing:
+              print("Missing required portal files:", missing)
+              sys.exit(1)
+
+          data = json.loads(Path("assets/data/benchmark-2026-q4.json").read_text(encoding="utf-8"))
+          assert data["sample_size"] == 753
+
+          for html_path in ("index.html", "zh/index.html", "de/index.html", "es/index.html"):
+              content = Path(html_path).read_text(encoding="utf-8")
+              assert 'hreflang="en"' in content, f"Missing hreflang in {html_path}"
+              assert 'hreflang="zh-CN"' in content, f"Missing zh-CN hreflang in {html_path}"
+              assert 'hreflang="de"' in content, f"Missing de hreflang in {html_path}"
+              assert 'hreflang="es"' in content, f"Missing es hreflang in {html_path}"
+              assert "application/ld+json" in content, f"Missing JSON-LD in {html_path}"
+
+          print("All 18 portal assets, 4-language hreflang links, and JSON-LD checks passed.")
+          PY
